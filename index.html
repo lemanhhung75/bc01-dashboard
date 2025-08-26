@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BC01 – Báo cáo & Dashboard tổng quan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .kpi-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 50; opacity: 0; visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-backdrop.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-backdrop.active .modal-content { transform: scale(1); }
+    </style>
+</head>
+<body class="p-4 sm:p-6 lg:p-8">
+    <div id="app" class="max-w-screen-2xl mx-auto space-y-6">
+        <!-- Header -->
+        <header class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow">
+            <div class="flex items-center gap-4">
+                 <h1 class="text-2xl font-bold text-slate-800">Dashboard Tổng quan</h1>
+                 <span class="text-sm font-mono text-slate-500 bg-slate-100 px-3 py-1 rounded-full">BC01</span>
+            </div>
+            <div class="flex items-center gap-4 mt-4 sm:mt-0">
+                <select id="time-filter" class="p-2 border border-slate-300 rounded-lg bg-white">
+                    <option value="year">Năm 2025</option>
+                    <option value="q3">Quý 3, 2025</option>
+                    <option value="month" selected>Tháng 8, 2025</option>
+                </select>
+                <button id="export-btn" class="flex items-center gap-2 bg-green-600 text-white hover:bg-green-700 font-semibold px-4 py-2 rounded-lg shadow-sm">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>Xuất Báo cáo
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Widgets -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+            <div class="kpi-card bg-white p-4 rounded-xl shadow flex items-start justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Tổng Thiết bị</p>
+                    <p id="kpi-total-equipment" class="text-3xl font-bold text-slate-800 mt-1">0</p>
+                </div>
+                <div class="p-2 bg-blue-100 rounded-lg"><i data-lucide="monitor-dot" class="w-6 h-6 text-blue-600"></i></div>
+            </div>
+            <div class="kpi-card bg-white p-4 rounded-xl shadow flex items-start justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Đang Hoạt động</p>
+                    <p id="kpi-active-equipment" class="text-3xl font-bold text-green-600 mt-1">0</p>
+                    <p id="kpi-active-percent" class="text-xs text-slate-500">0%</p>
+                </div>
+                 <div class="p-2 bg-green-100 rounded-lg"><i data-lucide="play-circle" class="w-6 h-6 text-green-600"></i></div>
+            </div>
+            <div class="kpi-card bg-white p-4 rounded-xl shadow flex items-start justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Đang Hỏng</p>
+                    <p id="kpi-broken-equipment" class="text-3xl font-bold text-orange-600 mt-1">0</p>
+                </div>
+                 <div class="p-2 bg-orange-100 rounded-lg"><i data-lucide="wrench" class="w-6 h-6 text-orange-600"></i></div>
+            </div>
+            <div class="kpi-card bg-white p-4 rounded-xl shadow flex items-start justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Chờ Thanh lý</p>
+                    <p id="kpi-pending-liquidation" class="text-3xl font-bold text-red-600 mt-1">0</p>
+                </div>
+                 <div class="p-2 bg-red-100 rounded-lg"><i data-lucide="archive-x" class="w-6 h-6 text-red-600"></i></div>
+            </div>
+            <div class="kpi-card bg-white p-4 rounded-xl shadow flex items-start justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Tổng loại Vật tư</p>
+                    <p id="kpi-total-supplies" class="text-3xl font-bold text-slate-800 mt-1">0</p>
+                </div>
+                 <div class="p-2 bg-indigo-100 rounded-lg"><i data-lucide="boxes" class="w-6 h-6 text-indigo-600"></i></div>
+            </div>
+            <div class="kpi-card bg-white p-4 rounded-xl shadow flex items-start justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Vật tư sắp hết</p>
+                    <p id="kpi-low-stock" class="text-3xl font-bold text-yellow-600 mt-1">0</p>
+                </div>
+                <div class="p-2 bg-yellow-100 rounded-lg"><i data-lucide="archive" class="w-6 h-6 text-yellow-600"></i></div>
+            </div>
+        </div>
+        
+        <!-- Charts & Alerts -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Charts -->
+            <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-4 rounded-xl shadow">
+                    <h3 class="font-semibold text-slate-700">Phân bố Thiết bị theo Tình trạng</h3>
+                    <!-- SỬA: bọc canvas trong khung có chiều cao -->
+                    <div class="relative h-64 mt-4">
+                        <canvas id="status-pie-chart" class="w-full h-full"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow">
+                    <h3 class="font-semibold text-slate-700">Chi phí Bảo trì (VND)</h3>
+                    <!-- SỬA: bọc canvas trong khung có chiều cao -->
+                    <div class="relative h-64 mt-4">
+                        <canvas id="maintenance-bar-chart" class="w-full h-full"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- Alerts -->
+            <div class="bg-white p-4 rounded-xl shadow">
+                <h3 class="font-semibold text-slate-700 mb-4">Cảnh báo Quan trọng</h3>
+                <div id="alerts-container" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- Detailed Reports -->
+        <div class="bg-white p-4 rounded-xl shadow">
+            <h3 class="font-semibold text-slate-700 mb-4">Báo cáo Chi tiết</h3>
+            <div id="reports-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Alert Details -->
+    <div id="alert-modal" class="modal-backdrop">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <header class="p-6 border-b flex justify-between items-center">
+                <h2 id="alert-modal-title" class="text-xl font-bold">Chi tiết Cảnh báo</h2>
+                <button class="close-modal-btn text-slate-500"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </header>
+            <div id="alert-modal-content" class="p-6"></div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATE & MOCK DATA ---
+            const state = {
+                kpis: {
+                    totalEquipment: 150, activeEquipment: 135, brokenEquipment: 8, pendingLiquidation: 2,
+                    totalSupplies: 85, lowStock: 5
+                },
+                charts: {
+                    status: { labels: ['Hoạt động', 'Hỏng', 'Chờ thanh lý', 'Bảo trì'], data: [135, 8, 2, 5] },
+                    maintenance: { labels: ['T4', 'T5', 'T6', 'T7', 'T8'], data: [15, 22, 18, 25, 30] } // in million VND
+                },
+                alerts: [
+                    { type: 'inspection', title: 'Sắp đến hạn kiểm định', count: 2, details: ['Máy X-Quang (Hạn: 15/09/2025)', 'Máy thở (Hạn: 20/09/2025)'] },
+                    { type: 'maintenance', title: 'Quá hạn bảo dưỡng', count: 1, details: ['Máy siêu âm 4D (Quá hạn 5 ngày)'] },
+                    { type: 'stock', title: 'Vật tư dưới mức tối thiểu', count: 5, details: ['Găng tay y tế', 'Kim tiêm', 'Bông gạc', 'Dây truyền dịch', 'Ống nghiệm'] }
+                ],
+                reports: [
+                    { name: 'Tài sản theo khoa', icon: 'building-2' }, { name: 'Xuất-Nhập-Tồn', icon: 'arrow-right-left' },
+                    { name: 'Chi phí bảo trì', icon: 'wrench' }, { name: 'Khấu hao tài sản', icon: 'trending-down' },
+                    { name: 'Lịch sử thiết bị', icon: 'history' }
+                ],
+                activeModal: null,
+            };
+
+            // --- DOM ELEMENTS ---
+            const allModals = document.querySelectorAll('.modal-backdrop');
+            const closeModalBtns = document.querySelectorAll('.close-modal-btn');
+            let statusPieChart, maintenanceBarChart;
+
+            // --- UTILS ---
+            const formatNumber = (num) => new Intl.NumberFormat('vi-VN').format(num);
+
+            // --- MODAL ---
+            const openModal = (modal) => { modal.classList.add('active'); state.activeModal = modal; };
+            const closeModal = () => { if (state.activeModal) state.activeModal.classList.remove('active'); state.activeModal = null; };
+            closeModalBtns.forEach(btn => btn.addEventListener('click', closeModal));
+            allModals.forEach(modal => modal.addEventListener('click', e => { if (e.target === modal) closeModal(); }));
+
+            // --- RENDER FUNCTIONS ---
+            const renderKPIs = () => {
+                document.getElementById('kpi-total-equipment').textContent = formatNumber(state.kpis.totalEquipment);
+                document.getElementById('kpi-active-equipment').textContent = formatNumber(state.kpis.activeEquipment);
+                const activePercent = (state.kpis.activeEquipment / state.kpis.totalEquipment * 100).toFixed(0);
+                document.getElementById('kpi-active-percent').textContent = `${activePercent}% so với tổng`;
+                document.getElementById('kpi-broken-equipment').textContent = formatNumber(state.kpis.brokenEquipment);
+                document.getElementById('kpi-pending-liquidation').textContent = formatNumber(state.kpis.pendingLiquidation);
+                document.getElementById('kpi-total-supplies').textContent = formatNumber(state.kpis.totalSupplies);
+                document.getElementById('kpi-low-stock').textContent = formatNumber(state.kpis.lowStock);
+            };
+
+            const renderCharts = () => {
+                // Pie Chart
+                const pieCtx = document.getElementById('status-pie-chart').getContext('2d');
+                if (statusPieChart) statusPieChart.destroy();
+                statusPieChart = new Chart(pieCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: state.charts.status.labels,
+                        datasets: [{
+                            data: state.charts.status.data,
+                            backgroundColor: ['#22c55e', '#f97316', '#ef4444', '#3b82f6'],
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+
+                // Bar Chart
+                const barCtx = document.getElementById('maintenance-bar-chart').getContext('2d');
+                if (maintenanceBarChart) maintenanceBarChart.destroy();
+                maintenanceBarChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: state.charts.maintenance.labels,
+                        datasets: [{
+                            label: 'Chi phí (triệu VND)',
+                            data: state.charts.maintenance.data,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                });
+            };
+
+            const renderAlerts = () => {
+                const container = document.getElementById('alerts-container');
+                const icons = { inspection: 'calendar-check', maintenance: 'shield-alert', stock: 'archive' };
+                const colors = { inspection: 'text-yellow-600 bg-yellow-100', maintenance: 'text-red-600 bg-red-100', stock: 'text-orange-600 bg-orange-100' };
+                container.innerHTML = state.alerts.map(alert => `
+                    <div class="alert-item flex items-start gap-4 p-3 rounded-lg hover:bg-slate-50 cursor-pointer" data-type="${alert.type}">
+                        <div class="p-2 rounded-lg ${colors[alert.type]}"><i data-lucide="${icons[alert.type]}" class="w-5 h-5"></i></div>
+                        <div>
+                            <p class="font-semibold text-sm text-slate-800">${alert.title}</p>
+                            <p class="text-sm text-slate-500"><strong class="text-slate-700">${alert.count}</strong> mục cần chú ý</p>
+                        </div>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            };
+
+            const renderReports = () => {
+                const container = document.getElementById('reports-container');
+                container.innerHTML = state.reports.map(report => `
+                    <a href="#" class="report-link flex flex-col items-center justify-center text-center p-4 border rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors">
+                        <i data-lucide="${report.icon}" class="w-8 h-8 text-blue-600 mb-2"></i>
+                        <span class="font-semibold text-sm text-slate-700">${report.name}</span>
+                    </a>
+                `).join('');
+                lucide.createIcons();
+            };
+
+            // --- EVENT HANDLERS ---
+            document.getElementById('alerts-container').addEventListener('click', e => {
+                const alertItem = e.target.closest('.alert-item');
+                if (alertItem) {
+                    const type = alertItem.dataset.type;
+                    const alertData = state.alerts.find(a => a.type === type);
+                    document.getElementById('alert-modal-title').textContent = `Chi tiết: ${alertData.title}`;
+                    const contentEl = document.getElementById('alert-modal-content');
+                    contentEl.innerHTML = `<ul class="list-disc list-inside space-y-2 text-slate-600">${alertData.details.map(d => `<li>${d}</li>`).join('')}</ul>`;
+                    openModal(document.getElementById('alert-modal'));
+                }
+            });
+
+            // --- INIT ---
+            const initDashboard = () => {
+                renderKPIs();
+                renderCharts();
+                renderAlerts();
+                renderReports();
+            };
+
+            initDashboard();
+        });
+    </script>
+</body>
+</html>
